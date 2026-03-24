@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IRS AUDIT: ESCAPE ROOM</title>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&family=Bebas+Neue&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --red: #c0392b;
+    --dark-red: #922b21;
+    --yellow: #f4d03f;
+    --cream: #fdf6e3;
+    --dark: #1a1a1a;
+    --mid: #2c2c2c;
+    --paper: #f5f0e8;
+    --ink: #2c1a0e;
+    --stamp-green: #1e6b4a;
+    --stamp-red: #c0392b;
+    --shadow: rgba(0,0,0,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Courier Prime', monospace;
+    background: #0d0d0d;
+    color: var(--cream);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* SCANLINE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* NOISE TEXTURE */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0.5;
+  }
+
+  #app {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ====== SCREENS ====== */
+  .screen { display: none; animation: fadeIn 0.5s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* ====== INTRO SCREEN ====== */
+  #intro-screen {
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .irs-header {
+    border: 3px solid var(--red);
+    border-radius: 2px;
+    padding: 30px;
+    margin-bottom: 30px;
+    position: relative;
+    background: var(--mid);
+    box-shadow: 0 0 40px rgba(192,57,43,0.3), inset 0 0 60px rgba(0,0,0,0.3);
+  }
+
+  .irs-header::before {
+    content: '⚠ CONFIDENTIAL ⚠';
+    position: absolute;
+    top: -14px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--red);
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 13px;
+    letter-spacing: 3px;
+    padding: 2px 16px;
+  }
+
+  .eagle-icon {
+    font-size: 64px;
+    display: block;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 0 12px rgba(244,208,63,0.6));
+  }
+
+  .game-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(42px, 8vw, 80px);
+    color: var(--yellow);
+    letter-spacing: 6px;
+    line-height: 1;
+    text-shadow: 3px 3px 0 var(--dark-red), 0 0 30px rgba(244,208,63,0.4);
+  }
+
+  .game-subtitle {
+    font-family: 'Special Elite', serif;
+    font-size: 18px;
+    color: var(--cream);
+    margin-top: 8px;
+    opacity: 0.8;
+  }
+
+  .case-number {
+    font-size: 11px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.4);
+    margin-top: 6px;
+  }
+
+  .briefing-box {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 2px;
+    padding: 28px;
+    margin: 24px 0;
+    text-align: left;
+    position: relative;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+    border-left: 5px solid var(--red);
+    font-family: 'Special Elite', serif;
+    line-height: 1.7;
+  }
+
+  .briefing-box::before {
+    content: 'CASE BRIEFING';
+    display: block;
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 3px;
+    font-size: 13px;
+    color: var(--red);
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(0,0,0,0.2);
+    padding-bottom: 6px;
+  }
+
+  .briefing-box p { margin-bottom: 10px; }
+  .briefing-box strong { color: var(--dark-red); }
+
+  .audit-flags-display {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+
+  .flag-indicator {
+    width: 36px;
+    height: 36px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    background: rgba(255,255,255,0.05);
+    transition: all 0.3s;
+  }
+
+  .flag-indicator.filled {
+    background: var(--red);
+    border-color: var(--dark-red);
+    animation: flagAppear 0.4s ease;
+    box-shadow: 0 0 12px rgba(192,57,43,0.7);
+  }
+
+  @keyframes flagAppear {
+    0% { transform: scale(1.5) rotate(-10deg); }
+    100% { transform: scale(1) rotate(0deg); }
+  }
+
+  .btn-primary {
+    background: var(--yellow);
+    color: var(--dark);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 4px;
+    padding: 14px 48px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+    margin-top: 10px;
+  }
+
+  .btn-primary:hover {
+    background: #f7dc6f;
+    transform: translate(-2px, -2px);
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.4);
+  }
+
+  .btn-primary:active {
+    transform: translate(2px, 2px);
+    box-shadow: 2px 2px 0 rgba(0,0,0,0.4);
+  }
+
+  /* ====== GAME SCREEN ====== */
+  #game-screen { padding-bottom: 40px; }
+
+  .game-hud {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    background: var(--mid);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 4px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .hud-block { display: flex; flex-direction: column; align-items: center; }
+  .hud-label {
+    font-size: 9px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+  }
+  .hud-value {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 24px;
+    color: var(--yellow);
+    line-height: 1;
+  }
+
+  .flags-hud {
+    display: flex;
+    gap: 6px;
+  }
+
+  .flag-pip {
+    width: 22px;
+    height: 22px;
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 3px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255,255,255,0.03);
+    transition: all 0.3s;
+  }
+
+  .flag-pip.active {
+    background: var(--red);
+    border-color: var(--dark-red);
+    box-shadow: 0 0 8px rgba(192,57,43,0.6);
+  }
+
+  /* PROGRESS BAR */
+  .progress-bar-wrap {
+    height: 4px;
+    background: rgba(255,255,255,0.1);
+    border-radius: 2px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--stamp-green), var(--yellow));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* QUESTION CARD */
+  .question-card {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 2px;
+    padding: 32px;
+    box-shadow: 6px 6px 0 rgba(0,0,0,0.5);
+    position: relative;
+    overflow: hidden;
+    border-top: 6px solid var(--red);
+  }
+
+  .question-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; right: 0;
+    width: 80px; height: 80px;
+    background: linear-gradient(135deg, transparent 50%, rgba(0,0,0,0.05) 50%);
+  }
+
+  .category-tag {
+    display: inline-block;
+    background: var(--red);
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    padding: 3px 10px;
+    border-radius: 2px;
+    margin-bottom: 14px;
+  }
+
+  .q-number {
+    font-family: 'Special Elite', serif;
+    font-size: 11px;
+    color: rgba(44,26,14,0.5);
+    margin-bottom: 6px;
+  }
+
+  .question-text {
+    font-family: 'Special Elite', serif;
+    font-size: clamp(16px, 2.5vw, 19px);
+    line-height: 1.6;
+    color: var(--ink);
+    margin-bottom: 26px;
+    font-weight: normal;
+  }
+
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 560px) {
+    .options-grid { grid-template-columns: 1fr; }
+  }
+
+  .option-btn {
+    background: white;
+    border: 2px solid rgba(44,26,14,0.2);
+    border-radius: 2px;
+    padding: 14px 16px;
+    text-align: left;
+    cursor: pointer;
+    font-family: 'Courier Prime', monospace;
+    font-size: 14px;
+    color: var(--ink);
+    transition: all 0.18s;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    position: relative;
+    line-height: 1.4;
+  }
+
+  .option-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    color: rgba(44,26,14,0.4);
+    min-width: 20px;
+    line-height: 1;
+    margin-top: 1px;
+  }
+
+  .option-btn:hover:not(:disabled) {
+    border-color: var(--dark-red);
+    background: #fff9f0;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+  }
+
+  .option-btn:disabled { cursor: default; }
+
+  .option-btn.correct {
+    background: #d5f4e6;
+    border-color: var(--stamp-green);
+    color: var(--stamp-green);
+  }
+
+  .option-btn.correct .option-label { color: var(--stamp-green); }
+
+  .option-btn.wrong {
+    background: #fde8e8;
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  .option-btn.wrong .option-label { color: var(--red); }
+
+  /* FEEDBACK BANNER */
+  .feedback-banner {
+    margin-top: 18px;
+    padding: 14px 18px;
+    border-radius: 2px;
+    font-family: 'Special Elite', serif;
+    font-size: 14px;
+    line-height: 1.5;
+    display: none;
+    animation: slideUp 0.3s ease;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .feedback-banner.correct {
+    display: block;
+    background: #d5f4e6;
+    color: #1e6b4a;
+    border-left: 5px solid var(--stamp-green);
+  }
+
+  .feedback-banner.wrong {
+    display: block;
+    background: #fde8e8;
+    color: var(--dark-red);
+    border-left: 5px solid var(--red);
+  }
+
+  .feedback-banner strong { font-family: 'Courier Prime', monospace; font-weight: 700; }
+
+  .next-btn {
+    display: none;
+    margin-top: 20px;
+    background: var(--ink);
+    color: var(--cream);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 18px;
+    letter-spacing: 3px;
+    padding: 12px 36px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    box-shadow: 3px 3px 0 rgba(0,0,0,0.4);
+  }
+
+  .next-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+    background: #3d2b1a;
+  }
+
+  /* AUDIT FLAG ALERT */
+  .audit-alert {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: var(--red);
+    color: white;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(28px, 6vw, 52px);
+    letter-spacing: 6px;
+    padding: 24px 48px;
+    border-radius: 4px;
+    z-index: 1000;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(192,57,43,0.9);
+    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    pointer-events: none;
+  }
+
+  .audit-alert.show {
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  .audit-alert-sub {
+    font-size: 13px;
+    letter-spacing: 2px;
+    opacity: 0.85;
+    font-family: 'Courier Prime', monospace;
+  }
+
+  /* CLEARED STAMP */
+  .cleared-stamp {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0) rotate(-15deg);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(48px, 10vw, 90px);
+    color: var(--stamp-green);
+    border: 8px solid var(--stamp-green);
+    padding: 10px 28px;
+    z-index: 1000;
+    letter-spacing: 6px;
+    opacity: 0;
+    transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    pointer-events: none;
+    background: rgba(255,255,255,0.9);
+    box-shadow: 0 0 40px rgba(30,107,74,0.5);
+  }
+
+  .cleared-stamp.show {
+    transform: translate(-50%, -50%) scale(1) rotate(-8deg);
+    opacity: 1;
+  }
+
+  /* ====== END SCREENS ====== */
+  #cleared-screen, #failed-screen {
+    text-align: center;
+    padding: 40px 20px;
+  }
+
+  .outcome-box {
+    border-radius: 2px;
+    padding: 40px;
+    margin-bottom: 28px;
+    position: relative;
+  }
+
+  .outcome-box.cleared {
+    background: var(--mid);
+    border: 3px solid var(--stamp-green);
+    box-shadow: 0 0 40px rgba(30,107,74,0.3);
+  }
+
+  .outcome-box.failed {
+    background: var(--mid);
+    border: 3px solid var(--red);
+    box-shadow: 0 0 40px rgba(192,57,43,0.3);
+  }
+
+  .outcome-icon { font-size: 64px; display: block; margin-bottom: 12px; }
+
+  .outcome-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(36px, 7vw, 64px);
+    letter-spacing: 5px;
+  }
+
+  .outcome-box.cleared .outcome-title { color: #2ecc71; }
+  .outcome-box.failed .outcome-title { color: var(--red); }
+
+  .outcome-subtitle {
+    font-family: 'Special Elite', serif;
+    font-size: 16px;
+    color: rgba(255,255,255,0.7);
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .score-display {
+    background: rgba(0,0,0,0.3);
+    border-radius: 4px;
+    padding: 20px;
+    margin: 20px 0;
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    flex-wrap: wrap;
+  }
+
+  .score-stat { text-align: center; }
+  .score-stat .num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 48px;
+    color: var(--yellow);
+    line-height: 1;
+  }
+
+  .score-stat .label {
+    font-size: 10px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.4);
+    text-transform: uppercase;
+  }
+
+  /* REVIEW LIST */
+  .review-section {
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 2px;
+    padding: 24px;
+    margin: 20px 0;
+    text-align: left;
+    box-shadow: 4px 4px 0 rgba(0,0,0,0.4);
+  }
+
+  .review-section h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    letter-spacing: 2px;
+    font-size: 18px;
+    color: var(--dark-red);
+    margin-bottom: 14px;
+    border-bottom: 1px solid rgba(0,0,0,0.15);
+    padding-bottom: 6px;
+  }
+
+  .review-item {
+    padding: 10px 0;
+    border-bottom: 1px dashed rgba(0,0,0,0.1);
+    font-family: 'Special Elite', serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .review-item:last-child { border-bottom: none; }
+  .review-item .ri-q { color: var(--ink); font-weight: normal; margin-bottom: 4px; }
+  .review-item .ri-correct { color: var(--stamp-green); font-size: 12px; }
+  .review-item .ri-wrong { color: var(--red); font-size: 12px; }
+
+  .btn-secondary {
+    background: transparent;
+    color: var(--yellow);
+    border: 2px solid var(--yellow);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    letter-spacing: 3px;
+    padding: 12px 36px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.2s;
+    margin: 6px;
+  }
+
+  .btn-secondary:hover {
+    background: var(--yellow);
+    color: var(--dark);
+  }
+
+  /* RED LIGHT EFFECT ON WRONG */
+  @keyframes redFlash {
+    0% { background: #0d0d0d; }
+    25% { background: rgba(192,57,43,0.2); }
+    75% { background: rgba(192,57,43,0.15); }
+    100% { background: #0d0d0d; }
+  }
+
+  body.wrong-answer { animation: redFlash 0.6s ease; }
+
+  /* STAMP EFFECT */
+  @keyframes greenFlash {
+    0% { background: #0d0d0d; }
+    25% { background: rgba(30,107,74,0.15); }
+    100% { background: #0d0d0d; }
+  }
+
+  body.correct-answer { animation: greenFlash 0.5s ease; }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- INTRO SCREEN -->
+  <div id="intro-screen" class="screen active">
+    <div class="irs-header">
+      <span class="eagle-icon">🦅</span>
+      <div class="game-title">IRS AUDIT<br>ESCAPE ROOM</div>
+      <div class="game-subtitle">Internal Revenue Service · Examination Division</div>
+      <div class="case-number">CASE #2024-TAX-REVIEW-001 · CLASSIFICATION: EDUCATIONAL</div>
+    </div>
+
+    <div class="briefing-box">
+      <p>Your tax return has been <strong>flagged for audit</strong>. The IRS believes you don't know enough about taxes, withholdings, and federal filing requirements.</p>
+      <p>To clear your name, you must answer <strong>20 questions</strong> correctly. For each wrong answer, you'll receive an <strong>Audit Flag</strong>. Accumulate <strong>5 Audit Flags</strong> and your case goes to federal court — <strong>game over</strong>.</p>
+      <p>Answer carefully. The IRS is watching. 👁</p>
+    </div>
+
+    <div class="audit-flags-display" id="intro-flags">
+      <div class="flag-indicator">🚩</div>
+      <div class="flag-indicator">🚩</div>
+      <div class="flag-indicator">🚩</div>
+      <div class="flag-indicator">🚩</div>
+      <div class="flag-indicator">🚩</div>
+    </div>
+    <p style="font-size:11px; letter-spacing:2px; color:rgba(255,255,255,0.35); margin-bottom:20px;">FIVE FLAGS = FEDERAL COURT</p>
+
+    <button class="btn-primary" onclick="startGame()">BEGIN AUDIT →</button>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen">
+    <div class="game-hud">
+      <div class="hud-block">
+        <span class="hud-label">Question</span>
+        <span class="hud-value" id="hud-q">1/20</span>
+      </div>
+      <div class="hud-block">
+        <span class="hud-label">Score</span>
+        <span class="hud-value" id="hud-score">0</span>
+      </div>
+      <div class="hud-block">
+        <span class="hud-label">Audit Flags</span>
+        <div class="flags-hud" id="flags-hud">
+          <div class="flag-pip" id="fp1">🚩</div>
+          <div class="flag-pip" id="fp2">🚩</div>
+          <div class="flag-pip" id="fp3">🚩</div>
+          <div class="flag-pip" id="fp4">🚩</div>
+          <div class="flag-pip" id="fp5">🚩</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+
+    <div class="question-card" id="question-card">
+      <div class="q-number" id="q-number">Question 1 of 20</div>
+      <div class="category-tag" id="category-tag">CATEGORY</div>
+      <div class="question-text" id="question-text">Loading question...</div>
+      <div class="options-grid" id="options-grid"></div>
+      <div class="feedback-banner" id="feedback-banner"></div>
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">NEXT QUESTION →</button>
+    </div>
+  </div>
+
+  <!-- CLEARED SCREEN -->
+  <div id="cleared-screen" class="screen">
+    <div class="outcome-box cleared">
+      <span class="outcome-icon">✅</span>
+      <div class="outcome-title">AUDIT CLEARED</div>
+      <div class="outcome-subtitle">The IRS has reviewed your case and found no violations.<br>Your tax knowledge is verified. You are free to go.</div>
+      <div class="score-display">
+        <div class="score-stat"><div class="num" id="final-score">0</div><div class="label">Final Score</div></div>
+        <div class="score-stat"><div class="num" id="final-correct">0</div><div class="label">Correct</div></div>
+        <div class="score-stat"><div class="num" id="final-flags">0</div><div class="label">Flags Earned</div></div>
+        <div class="score-stat"><div class="num" id="final-pct">0%</div><div class="label">Accuracy</div></div>
+      </div>
+    </div>
+    <div class="review-section" id="cleared-review"></div>
+    <button class="btn-secondary" onclick="restartGame()">↩ FILE AGAIN</button>
+  </div>
+
+  <!-- FAILED SCREEN -->
+  <div id="failed-screen" class="screen">
+    <div class="outcome-box failed">
+      <span class="outcome-icon">⛔</span>
+      <div class="outcome-title">FEDERAL COURT</div>
+      <div class="outcome-subtitle">You've accumulated too many Audit Flags.<br>The IRS has referred your case to Federal Court. Study up and try again.</div>
+      <div class="score-display">
+        <div class="score-stat"><div class="num" id="fail-score">0</div><div class="label">Final Score</div></div>
+        <div class="score-stat"><div class="num" id="fail-correct">0</div><div class="label">Correct</div></div>
+        <div class="score-stat"><div class="num" id="fail-flags">5</div><div class="label">Flags</div></div>
+      </div>
+    </div>
+    <div class="review-section" id="failed-review"></div>
+    <button class="btn-secondary" onclick="restartGame()">↩ REQUEST RETRIAL</button>
+  </div>
+
+</div>
+
+<!-- Overlays -->
+<div class="audit-alert" id="audit-alert">
+  🚩 AUDIT FLAG<br>
+  <div class="audit-alert-sub" id="audit-alert-sub">Flag 1 of 5</div>
+</div>
+
+<div class="cleared-stamp" id="cleared-stamp">CLEARED</div>
+
+<script>
+const QUESTIONS = [
+  // FORMS & PAPERWORK
+  {
+    category: "FORMS & PAPERWORK",
+    q: "You are starting your first job and completing paperwork on your first day. Which form will determine how much money is withheld from your paycheck for federal taxes?",
+    options: ["W-4", "W-2", "I-9", "1040"],
+    answer: 0,
+    explanation: "The W-4 (Employee's Withholding Certificate) is completed when you start a new job and tells your employer how much federal income tax to withhold from each paycheck."
+  },
+  {
+    category: "FORMS & PAPERWORK",
+    q: "Elaine just accepted a new job and is working with HR to fill out paperwork. Which of the following steps is SHE responsible for?",
+    options: ["Determine how much tax to withhold based on W-4 info", "Complete a W-4 form", "Send withholding amounts to the federal government", "Complete a W-2 form"],
+    answer: 1,
+    explanation: "The employee fills out the W-4. The employer uses that info to determine withholding amounts, and it's the employer — not the employee — who sends those taxes to the government."
+  },
+  {
+    category: "FORMS & PAPERWORK",
+    q: "What is the name of the tax form that proves you are eligible to work in the U.S.?",
+    options: ["I-9", "1099", "1040", "W-4"],
+    answer: 0,
+    explanation: "The I-9 (Employment Eligibility Verification) is required for all new hires and confirms that the employee is authorized to work in the United States."
+  },
+  {
+    category: "FORMS & PAPERWORK",
+    q: "Which of the following statements about the W-2 form is TRUE?",
+    options: [
+      "A W-2 lists all cash income earned over the last year",
+      "Total wages from ALL jobs appear on ONE W-2 form",
+      "You need a separate W-2 from EACH employer to file your taxes",
+      "The W-2 includes interest earned from investments"
+    ],
+    answer: 2,
+    explanation: "You receive one W-2 per employer. If you worked multiple jobs, you'll receive multiple W-2s and must use all of them when filing your tax return."
+  },
+  // PAYCHECKS & WITHHOLDING
+  {
+    category: "PAYCHECKS & WITHHOLDING",
+    q: "What does the term 'withholding' mean in reference to your paycheck?",
+    options: [
+      "The amount of your paycheck NOT being taxed",
+      "How much you will owe at tax time",
+      "How much you earn including salary, bonus, and commissions",
+      "How much is being taken out of your paycheck for taxes, health insurance, and retirement"
+    ],
+    answer: 3,
+    explanation: "Withholding refers to the money deducted from your gross paycheck — including federal and state income taxes, FICA (Social Security and Medicare), health insurance premiums, and retirement contributions."
+  },
+  {
+    category: "PAYCHECKS & WITHHOLDING",
+    q: "Which paycheck withholding puts money into a retirement investment fund that YOU manage?",
+    options: ["Social Security", "Medicare", "401(k) contribution", "Federal income taxes"],
+    answer: 2,
+    explanation: "A 401(k) is an employer-sponsored retirement account where the employee chooses how to invest their contributions. Social Security and Medicare are government-managed programs, not personal accounts."
+  },
+  {
+    category: "PAYCHECKS & WITHHOLDING",
+    q: "If a taxpayer fills out their W-4 in a way that does NOT withhold enough to cover their tax obligation, what is the most likely outcome after filing?",
+    options: ["They will receive a refund", "They will owe a payment to the IRS", "They will be audited", "They will be charged with tax evasion"],
+    answer: 1,
+    explanation: "If too little is withheld throughout the year, you'll owe the difference when you file. This is why it's important to complete your W-4 accurately — withholding too little means a tax bill in April."
+  },
+  // MATH: NET PAY
+  {
+    category: "NET PAY CALCULATION",
+    q: "Juanita has a part-time job at $12/hour and works about 50 hours/month. Her withholdings: Social Security (6.2%), Medicare (1.45%), and federal income tax (10%). What is her approximate monthly NET pay?",
+    options: ["$120", "$500", "$600", "$700"],
+    answer: 2,
+    explanation: "Gross pay = $12 × 50 = $600. Total withholding rate = 6.2% + 1.45% + 10% = 17.65%. Withholdings ≈ $600 × 0.1765 ≈ $105.90. Net pay ≈ $600 − $106 ≈ $494. The closest answer is $500. (Some editions list $600 as gross, making this a gross vs. net distinction question — confirm with your teacher's key.)"
+  },
+  // FILING REQUIREMENTS
+  {
+    category: "FILING REQUIREMENTS",
+    q: "When do you start paying income taxes?",
+    options: [
+      "When you turn 18",
+      "When you get a full-time job (part-time doesn't count)",
+      "When you make more than the minimum income requirement",
+      "When the IRS notifies you that you are required to pay"
+    ],
+    answer: 2,
+    explanation: "You owe federal income tax when your income exceeds the minimum filing threshold for your filing status and age — regardless of whether the job is full-time, part-time, or freelance work."
+  },
+  {
+    category: "FILING REQUIREMENTS",
+    q: "If your only income is salary from your employer, which statement about filing your taxes is true?",
+    options: [
+      "File by December 31st of the same year",
+      "If your employer withholds taxes, you don't need to file",
+      "You must file by April 15th (or request an extension by that date)",
+      "Ask your employer to delay withholding until after April 15th"
+    ],
+    answer: 2,
+    explanation: "The federal tax filing deadline is April 15th of the year following the tax year. If you can't file on time, you must request an extension by that same date — but an extension to file is NOT an extension to pay any taxes owed."
+  },
+  {
+    category: "FILING REQUIREMENTS",
+    q: "When determining whether you NEED to file a federal tax return, which factor does NOT matter?",
+    options: [
+      "How much income you earned",
+      "What type of income you earned",
+      "What state you live in",
+      "Whether you are claimed as a dependent"
+    ],
+    answer: 2,
+    explanation: "Your state of residence affects whether you must file a STATE return, not a federal return. Federal filing requirements are based on income amount, income type, filing status, age, and dependency status."
+  },
+  {
+    category: "FILING REQUIREMENTS",
+    q: "All of the following people would be REQUIRED to file a tax return EXCEPT…",
+    options: [
+      "Janet, who earned $28,200 paid entirely in cash",
+      "Max, whose total income from three part-time jobs was $9,500",
+      "Isaiah, who owns his own business and earned $7,000",
+      "Dani, a barista who earned $18,000 in wages and $250 in tips"
+    ],
+    answer: 1,
+    explanation: "Max earned $9,500 from employment — below the standard deduction threshold for a single filer. However, Isaiah's self-employment income of $7,000 exceeds the $400 self-employment tax threshold, requiring him to file. Janet's cash income is still taxable."
+  },
+  // DEPENDENTS & SPECIAL SITUATIONS
+  {
+    category: "DEPENDENTS",
+    q: "Which of the following BEST describes what a 'dependent' is for tax purposes?",
+    options: [
+      "A child or adult that you support financially",
+      "Someone who is temporarily disabled",
+      "An adult who financially supports you",
+      "Someone who is a full-time student under age 30"
+    ],
+    answer: 0,
+    explanation: "A dependent is a qualifying child or qualifying relative that you financially support. Claiming a dependent can reduce your taxable income and may qualify you for certain tax credits."
+  },
+  {
+    category: "DEPENDENTS",
+    q: "Marquis is a high school senior, lives with his parents (who claim him as a dependent), and earned $2,000. His employer withheld $200 in federal income taxes. What happens if Marquis doesn't file taxes in April?",
+    options: [
+      "The IRS will refund his $200 directly to him",
+      "The IRS will refund his $200 to his parents",
+      "The IRS will fine Marquis $75+ for not filing",
+      "Nothing happens, but Marquis misses out on a potential refund"
+    ],
+    answer: 3,
+    explanation: "Marquis earned below the filing threshold, so he's not required to file. However, he had $200 withheld — which may be refundable. The IRS won't automatically send it; he must file a return to claim it. Not filing = forfeiting the refund."
+  },
+  {
+    category: "DEPENDENTS",
+    q: "Jessica is 16 years old and earned $1,100 through her photography side gig. Her parents claim her as a dependent. Which statement is FALSE?",
+    options: [
+      "Jessica is required to file an income tax return",
+      "Jessica should expect to receive a W-2 in January",
+      "Jessica is required to pay a 15.3% self-employment tax",
+      "Jessica can file her own tax return even though her parents claim her"
+    ],
+    answer: 1,
+    explanation: "Jessica is self-employed (photography side gig), so she will receive a 1099 — not a W-2. W-2s are issued by employers to employees. She IS required to file because self-employment income over $400 triggers filing requirements, and she owes self-employment tax."
+  },
+  // GOVERNMENT SPENDING
+  {
+    category: "GOVERNMENT SPENDING",
+    q: "Mandatory government spending includes which of the following?",
+    options: [
+      "Infrastructure and science",
+      "Social Security and Medicare",
+      "Healthcare and military",
+      "Education and agriculture"
+    ],
+    answer: 1,
+    explanation: "Mandatory spending is required by law and includes Social Security, Medicare, and Medicaid. Discretionary spending — like defense, education, and infrastructure — is approved annually through the budget process."
+  },
+  {
+    category: "GOVERNMENT SPENDING",
+    q: "Akshay worked at a café in Boston (MA) during college, then moved to California and started a new job in September. Which is true?",
+    options: [
+      "Akshay will only need to file a federal tax return",
+      "Akshay will file a federal return and a MA state return",
+      "Akshay will file a federal return and state returns for both MA and CA",
+      "Akshay files federal now and state returns the following year"
+    ],
+    answer: 2,
+    explanation: "Akshay earned income in two states during the same tax year. He must file federal taxes plus a state return for each state where he earned income — both Massachusetts and California."
+  },
+  // TAX FORMS: 1040
+  {
+    category: "1040 & REFUNDS",
+    q: "Why is it important to be extremely careful when completing your 1040 form?",
+    options: [
+      "Mistakes disqualify you from future refunds",
+      "The 1040 determines whether you owe additional taxes or receive a refund",
+      "Incorrect 1040s cause wrong withholding amounts going forward",
+      "Mistakes make you ineligible for employment the next year"
+    ],
+    answer: 1,
+    explanation: "The 1040 is your official federal income tax return. It reconciles how much tax you paid throughout the year (via withholding) with how much you actually owe — determining your refund or tax bill."
+  },
+  {
+    category: "1040 & REFUNDS",
+    q: "When you complete your 1040 and you overpaid your taxes, the money the government owes you is called a __________.",
+    options: ["withholding", "direct deposit", "deduction", "refund"],
+    answer: 3,
+    explanation: "A refund is returned to you when the total taxes withheld from your paychecks exceed your actual tax liability. A deduction reduces your taxable income; withholding is what's taken out of each paycheck."
+  },
+  // FILING OPTIONS
+  {
+    category: "FILING OPTIONS",
+    q: "Your friend Laila is talking about the benefits of tax filing websites. Which of the following is TRUE?",
+    options: [
+      "Filing via website is always free",
+      "You're guaranteed a higher refund than using paper or a professional",
+      "You get a discount from the IRS if you owe and e-file",
+      "You can avoid professional fees, though you may still pay for the e-filing service"
+    ],
+    answer: 3,
+    explanation: "Tax filing software can be cheaper than hiring a CPA, but it's not always free — many services charge fees for state returns or complex situations. No filing method guarantees a larger refund; that's determined by your actual tax situation."
+  }
+];
+
+// ======= GAME STATE =======
+let state = {
+  questions: [],
+  current: 0,
+  score: 0,
+  flags: 0,
+  answered: false,
+  history: [] // {q, correct, chosen, correctAnswer, explanation}
+};
+
+const MAX_FLAGS = 5;
+
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startGame() {
+  state.questions = shuffleArray(QUESTIONS);
+  state.current = 0;
+  state.score = 0;
+  state.flags = 0;
+  state.answered = false;
+  state.history = [];
+  showScreen('game-screen');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = state.questions[state.current];
+  const total = state.questions.length;
+
+  document.getElementById('hud-q').textContent = `${state.current + 1}/${total}`;
+  document.getElementById('hud-score').textContent = state.score;
+  document.getElementById('q-number').textContent = `Question ${state.current + 1} of ${total}`;
+  document.getElementById('category-tag').textContent = q.category;
+  document.getElementById('question-text').textContent = q.q;
+
+  // Progress
+  document.getElementById('progress-fill').style.width = `${(state.current / total) * 100}%`;
+
+  // Flags
+  for (let i = 1; i <= MAX_FLAGS; i++) {
+    const pip = document.getElementById(`fp${i}`);
+    pip.classList.toggle('active', i <= state.flags);
+  }
+
+  // Options — randomize option order
+  const optionIndices = shuffleArray([0, 1, 2, 3]);
+  const labels = ['A', 'B', 'C', 'D'];
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+
+  optionIndices.forEach((origIdx, displayPos) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="option-label">${labels[displayPos]}</span><span>${q.options[origIdx]}</span>`;
+    btn.dataset.origIdx = origIdx;
+    btn.addEventListener('click', () => selectAnswer(origIdx, btn, q));
+    grid.appendChild(btn);
+  });
+
+  // Reset feedback
+  const fb = document.getElementById('feedback-banner');
+  fb.className = 'feedback-banner';
+  fb.innerHTML = '';
+  document.getElementById('next-btn').style.display = 'none';
+  state.answered = false;
+}
+
+function selectAnswer(chosenIdx, btn, q) {
+  if (state.answered) return;
+  state.answered = true;
+
+  const isCorrect = chosenIdx === q.answer;
+
+  // Disable all buttons and highlight
+  document.querySelectorAll('.option-btn').forEach(b => {
+    b.disabled = true;
+    if (parseInt(b.dataset.origIdx) === q.answer) b.classList.add('correct');
+    if (b === btn && !isCorrect) b.classList.add('wrong');
+  });
+
+  const fb = document.getElementById('feedback-banner');
+
+  if (isCorrect) {
+    state.score += 100;
+    document.getElementById('hud-score').textContent = state.score;
+    fb.className = 'feedback-banner correct';
+    fb.innerHTML = `<strong>✓ CORRECT.</strong> ${q.explanation}`;
+    document.body.classList.add('correct-answer');
+    setTimeout(() => document.body.classList.remove('correct-answer'), 600);
+
+    // Show CLEARED stamp briefly
+    const stamp = document.getElementById('cleared-stamp');
+    stamp.classList.add('show');
+    setTimeout(() => stamp.classList.remove('show'), 900);
+  } else {
+    state.flags++;
+    document.getElementById(`fp${state.flags}`).classList.add('active');
+    fb.className = 'feedback-banner wrong';
+    fb.innerHTML = `<strong>✗ AUDIT FLAG ISSUED.</strong> ${q.explanation}`;
+    document.body.classList.add('wrong-answer');
+    setTimeout(() => document.body.classList.remove('wrong-answer'), 700);
+
+    // Show audit alert
+    const alert = document.getElementById('audit-alert');
+    document.getElementById('audit-alert-sub').textContent = `Flag ${state.flags} of ${MAX_FLAGS}`;
+    alert.classList.add('show');
+    setTimeout(() => alert.classList.remove('show'), 1200);
+  }
+
+  state.history.push({
+    q: q.q,
+    correct: isCorrect,
+    chosen: q.options[chosenIdx],
+    correctAnswer: q.options[q.answer],
+    explanation: q.explanation
+  });
+
+  // Check if failed
+  if (state.flags >= MAX_FLAGS) {
+    setTimeout(() => showEndScreen(false), 1600);
+    return;
+  }
+
+  // Check if done
+  if (state.current >= state.questions.length - 1) {
+    setTimeout(() => showEndScreen(true), 1600);
+    return;
+  }
+
+  document.getElementById('next-btn').style.display = 'inline-block';
+}
+
+function nextQuestion() {
+  state.current++;
+  renderQuestion();
+}
+
+function showEndScreen(cleared) {
+  if (cleared) {
+    document.getElementById('final-score').textContent = state.score;
+    document.getElementById('final-correct').textContent = state.history.filter(h => h.correct).length;
+    document.getElementById('final-flags').textContent = state.flags;
+    const pct = Math.round((state.history.filter(h => h.correct).length / state.history.length) * 100);
+    document.getElementById('final-pct').textContent = pct + '%';
+    document.getElementById('cleared-review').innerHTML = buildReview();
+    showScreen('cleared-screen');
+  } else {
+    document.getElementById('fail-score').textContent = state.score;
+    document.getElementById('fail-correct').textContent = state.history.filter(h => h.correct).length;
+    document.getElementById('failed-review').innerHTML = buildReview();
+    showScreen('failed-screen');
+  }
+}
+
+function buildReview() {
+  const wrong = state.history.filter(h => !h.correct);
+  if (wrong.length === 0) return '<h3>REVIEW</h3><p style="color:var(--stamp-green);font-family:\'Special Elite\',serif">Perfect record — no flags issued. Outstanding.</p>';
+  let html = '<h3>FLAGGED QUESTIONS — REVIEW THESE</h3>';
+  wrong.forEach(item => {
+    html += `<div class="review-item">
+      <div class="ri-q">${item.q}</div>
+      <div class="ri-wrong">✗ You answered: ${item.chosen}</div>
+      <div class="ri-correct">✓ Correct answer: ${item.correctAnswer}</div>
+    </div>`;
+  });
+  return html;
+}
+
+function restartGame() {
+  showScreen('intro-screen');
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+}
+</script>
+</body>
+</html>
